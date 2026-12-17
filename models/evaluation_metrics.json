@@ -1,0 +1,86 @@
+{
+  "evaluation_type": "held-out contiguous blocks from one continuous dataset run",
+  "block_size_samples": 250,
+  "test_fraction": 0.2,
+  "random_state": 21,
+  "train_rows": 7600,
+  "test_rows": 2000,
+  "test_class_support": {
+    "safe": 1479,
+    "unsafe": 416,
+    "warning": 105
+  },
+  "accuracy": 0.996,
+  "class_order": [
+    "safe",
+    "unsafe",
+    "warning"
+  ],
+  "confusion_matrix": [
+    [
+      1475,
+      0,
+      4
+    ],
+    [
+      0,
+      416,
+      0
+    ],
+    [
+      4,
+      0,
+      101
+    ]
+  ],
+  "classification_report": {
+    "safe": {
+      "precision": 0.9972954699121027,
+      "recall": 0.9972954699121027,
+      "f1-score": 0.9972954699121027,
+      "support": 1479.0
+    },
+    "unsafe": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 416.0
+    },
+    "warning": {
+      "precision": 0.9619047619047619,
+      "recall": 0.9619047619047619,
+      "f1-score": 0.9619047619047619,
+      "support": 105.0
+    },
+    "accuracy": 0.996,
+    "macro avg": {
+      "precision": 0.9864000772722883,
+      "recall": 0.9864000772722883,
+      "f1-score": 0.9864000772722883,
+      "support": 2000.0
+    },
+    "weighted avg": {
+      "precision": 0.996,
+      "recall": 0.996,
+      "f1-score": 0.996,
+      "support": 2000.0
+    }
+  },
+  "dataset_rows": 9600,
+  "class_distribution": {
+    "safe": 6477,
+    "unsafe": 2974,
+    "warning": 149
+  },
+  "feature_importances": {
+    "speed_km/h": 0.02255246359996908,
+    "yaw_rate_rad_s": 0.3205146294905686,
+    "lean_angle_deg": 0.43551160743701806,
+    "acceleration_rms_proxy_m_s2": 0.2214212994724443
+  },
+  "notes": [
+    "Labels are generated from heuristic lateral-acceleration thresholds, not independently observed crash or safety outcomes.",
+    "The dataset contains one continuous run; held-out blocks are not independent laps or independent vehicle trials.",
+    "The acceleration RMS input is dataset-derived and is not a live vibration-sensor measurement."
+  ]
+}

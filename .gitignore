@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Local dataset (do not publish until redistribution permission is confirmed)
+data/raw/
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.pytest_cache/
