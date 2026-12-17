@@ -2,53 +2,59 @@
 
 A prototype machine-learning application that classifies motorcycle cornering telemetry into **Safe**, **Warning**, and **Unsafe** categories.
 
-> **Research prototype only.** This project is not a certified motorcycle safety system and must not be used to make real riding decisions. Its labels are generated from heuristic lateral-acceleration thresholds, not independently observed crashes or validated safety outcomes.
+> **Research prototype only.** This project is not a certified motorcycle safety system and must not be used to make real riding decisions. Its labels are generated from heuristic lateral-acceleration thresholds, not from independently observed crashes or validated safety outcomes.
 
 ## Overview
 
-The model uses four input features:
+The application uses four input features:
 
-| Feature | Meaning |
+| Feature | Description |
 |---|---|
-| Speed (km/h) | Vehicle speed from the dataset or a manually entered prototype value |
-| Yaw rate (rad/s) | Signed yaw-rate input; positive and negative values represent opposite turn directions |
-| Lean-angle magnitude (degrees) | Lean-angle estimate derived from the dataset's lateral-acceleration column |
-| Acceleration RMS proxy (m/s²) | 100-sample rolling RMS of resultant acceleration magnitude, derived from longitudinal acceleration and yaw-derived lateral acceleration |
+| **Speed (km/h)** | Vehicle speed from the dataset or a manually entered value in the prototype GUI. |
+| **Yaw rate (rad/s)** | Signed yaw-rate input. Positive and negative values represent opposite turning directions. |
+| **Lean-angle magnitude (degrees)** | A dataset-derived feature calculated from the lateral-acceleration column. |
+| **Acceleration RMS proxy (m/s²)** | A 100-sample rolling RMS of resultant acceleration magnitude, derived from longitudinal acceleration and yaw-rate-estimated lateral acceleration. |
 
-The output is one of three prototype categories: `safe`, `warning`, or `unsafe`.
+The model returns one of three prototype categories: `safe`, `warning`, or `unsafe`.
 
-### Important measurement clarification
+### Measurement clarification
 
-The current `Acceleration RMS proxy` is **calculated from the dataset**. It is not a direct vibration measurement, and this version of the GUI is not connected to a live vibration sensor or motorcycle IMU. Hardware integration is future work. The input is named as a proxy to avoid implying that sensor integration has already been completed.
+The **Acceleration RMS proxy** is calculated from the dataset. It is not a direct vibration measurement, and this version of the GUI is not connected to a live vibration sensor or motorcycle IMU. Live sensor acquisition and hardware integration are future work. The feature is deliberately named a *proxy* so that it is not mistaken for a measurement from a dedicated vibration sensor.
 
-## How the labels are generated
+## How the target labels are generated
 
-The target classes are created from estimated lateral acceleration:
+The target classes are derived from estimated lateral acceleration:
 
 \[
- a_{lat,est} = v\,|\omega|
+ a_{\text{lat,est}} = v\lvert\omega\rvert
 \]
 
-where speed is converted to metres per second and yaw rate to radians per second. The magnitude is divided by gravitational acceleration, \(g = 9.81\,m/s^2\), and compared with the prototype's heuristic thresholds:
+where:
+
+- \(v\) is vehicle speed in metres per second (m/s),
+- \(\omega\) is yaw rate in radians per second (rad/s), and
+- \(a_{\text{lat,est}}\) is estimated lateral acceleration in m/s².
+
+The estimated lateral acceleration is compared with gravitational acceleration, \(g = 9.81\;\text{m/s}^2\), using the following project-specific thresholds:
 
 | Estimated lateral acceleration | Prototype label |
 |---|---|
-| Up to and including 0.25 g | Safe |
-| Greater than 0.25 g and up to 0.55 g | Warning |
-| Greater than 0.55 g | Unsafe |
+| \(a_{\text{lat,est}}/g \leq 0.25\) | **Safe** |
+| \(0.25 < a_{\text{lat,est}}/g \leq 0.55\) | **Warning** |
+| \(a_{\text{lat,est}}/g > 0.55\) | **Unsafe** |
 
-These thresholds are project heuristics. They should not be interpreted as universal motorcycle safety limits.
+These thresholds are heuristics used to create labels for this prototype. They are not universal motorcycle safety limits and have not been validated as rider-safety criteria.
 
 ## Model
 
-- Algorithm: Random Forest Classifier
-- Trees: 300
-- Maximum depth: 12
-- Minimum samples per leaf: 10
-- Class weighting: balanced
-- Four input features listed above
+- **Algorithm:** Random Forest Classifier
+- **Number of trees:** 300
+- **Maximum depth:** 12
+- **Minimum samples per leaf:** 10
+- **Class weighting:** `balanced`
+- **Input features:** The four features listed in the Overview section
 
-Random Forest does not require feature standardisation, so the revised pipeline does not use the old `StandardScaler` artifact. The signed yaw-rate input is retained because the dataset contains both positive and negative turns; the target thresholds use lateral-acceleration magnitude.
+Random Forest does not require feature standardisation, so the current pipeline does not use the earlier `StandardScaler` artifact. Signed yaw rate is retained as a model input to preserve turn direction. The target-label calculation uses the magnitude of yaw rate because the heuristic is based on lateral-acceleration magnitude.
 
 ## Repository structure
 
@@ -57,101 +63,128 @@ Motorcycle_Turn_Safety_Indicator/
 ├── app.py
 ├── train_model.py
 ├── requirements.txt
-├── requirements-dev.txt    # Optional test/notebook dependencies
+├── requirements-dev.txt
 ├── README.md
 ├── .gitignore
 ├── data/
 │   ├── README.md
-│   └── raw/                 # Add authorised CSV locally; excluded from Git
+│   └── raw/                 # Add an authorised dataset copy locally; excluded from Git
 ├── models/
 │   ├── risk_classifier.joblib
 │   └── evaluation_metrics.json
-└── notebooks/
-    └── 01_model_walkthrough.ipynb
+├── notebooks/
+│   └── 01_model_walkthrough.ipynb
+└── tests/
+    ├── conftest.py
+    └── test_train_model.py
 ```
 
-## Setup
+## Setup and usage
 
-Use Python 3.13. The main `requirements.txt` contains only runtime dependencies needed to launch the GUI. Optional testing and notebook dependencies are listed separately in `requirements-dev.txt`.
+**Python 3.13** is the version used to prepare and test this repository.
 
-### 1. Create and activate a virtual environment
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/AarohSrivastava/motorcycle-turn-safety-indicator.git
+cd motorcycle-turn-safety-indicator
+```
+
+### 2. Create and activate a virtual environment
 
 **Windows PowerShell:**
 
 ```powershell
-python -m venv .venv
+py -3.13 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 ```
 
-**macOS/Linux:**
+**macOS / Linux:**
 
 ```bash
-python3 -m venv .venv
+python3.13 -m venv .venv
 source .venv/bin/activate
 ```
 
-### 2. Install dependencies
+### 3. Install runtime dependencies
 
 ```bash
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 ```
 
-To run the tests or open the walkthrough notebook, install the optional development dependencies as well:
+### 4. Add the dataset locally (training only)
 
-```bash
-python -m pip install -r requirements-dev.txt
+The dataset is not included in this repository. To retrain the model, place an authorised copy named `India Endurance.csv` at:
+
+```text
+data/raw/India Endurance.csv
 ```
 
-### 3. Add the dataset
+See [`data/README.md`](data/README.md) for the dataset handling note. Confirm that your copy may be used for your intended purpose before using or sharing it.
 
-Put the authorised `India Endurance.csv` file at `data/raw/India Endurance.csv`. See `data/README.md` and verify permissions before sharing the dataset publicly.
-
-### 4. Train the model
+### 5. Train the model
 
 ```bash
 python train_model.py
 ```
 
-This creates `models/risk_classifier.joblib` and `models/evaluation_metrics.json`.
+The training script saves the trained model and evaluation report under `models/`.
 
-### 5. Run the GUI
+### 6. Run the application
 
 ```bash
-streamlit run app.py
+python -m streamlit run app.py
 ```
 
-The GUI currently accepts manually entered values. Live sensor acquisition and hardware integration are not included in this repository version.
+The GUI currently accepts manually entered values. It does not acquire live readings from motorcycle sensors.
 
 ## Evaluation
 
-The training script evaluates the model using a **held-out contiguous-block split** rather than randomly distributing adjacent time-series rows between train and test. The current dataset contains one continuous telemetry run, so this evaluation is still an in-run diagnostic; it is not independent validation on a different lap, rider, motorcycle, or track.
+The training script evaluates the classifier using a **held-out contiguous-block split**, rather than randomly distributing adjacent time-series rows between the training and test sets. The available dataset represents one continuous telemetry run, so this evaluation is an in-run diagnostic. It is not independent validation on a different lap, rider, motorcycle, or track.
 
-The measured target is generated directly from the speed/yaw-derived lateral-acceleration heuristic. Consequently, high classification scores indicate that the Random Forest reproduces those heuristic labels on held-out blocks. They do not demonstrate real-world safety prediction accuracy.
+The target labels are generated from the speed/yaw-rate lateral-acceleration heuristic described above. Therefore, a high classification score indicates that the Random Forest reproduces those heuristic labels on held-out portions of this telemetry run. It does **not** demonstrate real-world safety-prediction accuracy.
 
-Current held-out-block result: **99.60% accuracy on 2,000 rows** (1,479 Safe, 416 Unsafe, 105 Warning). The Warning-class precision, recall, and F1-score were each 0.962. These figures describe reproduction of the heuristic labels within this one telemetry run; they are not real-world safety-prediction metrics.
+The current held-out-block evaluation reports:
 
-See [`models/evaluation_metrics.json`](models/evaluation_metrics.json) for the full confusion matrix, class report, and feature importances.
+- **Accuracy:** 99.60%
+- **Test observations:** 2,000
+- **Class distribution:** 1,479 Safe, 416 Unsafe, and 105 Warning
+- **Warning-class precision:** 0.962
+- **Warning-class recall:** 0.962
+- **Warning-class F1-score:** 0.962
+
+These results describe agreement with the heuristic labels within one telemetry run. They should not be interpreted as evidence that the system can predict crashes or guarantee safe riding. See [`models/evaluation_metrics.json`](models/evaluation_metrics.json) for the full confusion matrix, classification report, and feature importances.
 
 ## Limitations and future work
 
-- Validate on multiple independent laps, riders, motorcycles, and track conditions.
-- Review and justify the warning/unsafe thresholds with domain experts and appropriate evidence.
-- Integrate live IMU/sensor measurements and calculate acceleration/vibration features consistently with training.
+- Evaluate on multiple independent laps, riders, motorcycles, and track conditions.
+- Review and justify the Warning and Unsafe thresholds using appropriate domain expertise and evidence.
+- Integrate live IMU and other sensor measurements, ensuring that runtime feature calculations match the training pipeline.
 - Add timestamp-aware preprocessing and robust handling of sensor noise, calibration, and missing readings.
-- Compare the classifier against a direct threshold baseline and report per-class metrics, especially for the minority Warning class.
-- Obtain permission before publishing team-owned code, datasets, hardware details, or research material.
+- Compare the classifier with a direct threshold baseline and report per-class metrics, particularly for the minority Warning class.
+- Validate the system independently before considering any real-world use.
 
-## Acknowledgements and data provenance
+## Dataset and attribution
 
-Add the dataset's original source citation and required attribution here after confirming its provenance and licence. Do not assume that a dataset being available to a team means it can be redistributed in a public repository.
+The `India Endurance.csv` dataset is **not distributed in this repository**. It was supplied to the project team for development, and the project does not grant permission to redistribute it. The original provider, licence terms, and formal citation have not been independently verified from the materials currently available for this repository. Anyone wishing to use the dataset should obtain it from its original provider or another authorised source, review the applicable terms, and provide the required attribution.
 
-## Run the tests
+## Running the tests
 
-First install the optional development dependencies (`python -m pip install -r requirements-dev.txt`), then run:
+Install the optional development dependencies:
+
+```bash
+python -m pip install -r requirements-dev.txt
+```
+
+Run the automated tests:
 
 ```bash
 python -m pytest -v
 ```
 
-The included tests check feature naming, signed yaw-rate handling, and the distinction between the dataset-derived acceleration RMS proxy and a direct vibration-sensor measurement.
+The included tests cover signed yaw-rate handling, the expected feature columns, and the distinction between the dataset-derived acceleration RMS proxy and a direct vibration-sensor measurement.
+
+## Acknowledgements
+
+The project was developed as part of the MotoManipal Machine Learning Subsystem. The dataset itself is not included in this repository.
